@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::video::linux::abi::{
     GST_APP_STREAM_TYPE_RANDOM_ACCESS, GST_FORMAT_TIME, GST_ITERATOR_DONE, GST_ITERATOR_OK,
-    GST_ITERATOR_RESYNC, GST_SEEK_FLAG_ACCURATE, GST_SEEK_FLAG_FLUSH, GST_SEEK_FLAG_KEY_UNIT,
+    GST_ITERATOR_RESYNC, GST_SEEK_FLAG_ACCURATE, GST_SEEK_FLAG_FLUSH, GST_SEEK_FLAG_INSTANT_RATE_CHANGE, GST_SEEK_FLAG_KEY_UNIT,
     GST_SEEK_TYPE_NONE, GST_SEEK_TYPE_SET, G_TYPE_BOOLEAN, G_TYPE_DOUBLE, G_TYPE_INT,
     G_TYPE_STRING, GValue, GstApi, GstState, GstStateChange, has_property,
 };
@@ -402,6 +402,25 @@ impl GstElementRef {
                 flags,
                 GST_SEEK_TYPE_SET,
                 at_ns.max(0),
+                GST_SEEK_TYPE_NONE,
+                -1,
+            )
+        };
+        ok != 0
+    }
+
+    /// Changes the playback rate in place, without flushing. Needs GStreamer 1.18; `false` when
+    /// the pipeline declines, and the caller falls back to a flushing seek.
+    pub(in crate::video::linux) fn change_rate(&self, rate: f64) -> bool {
+        // SAFETY: `self.ptr` is a live `GstElement*`.
+        let ok = unsafe {
+            (self.api.gst_element_seek)(
+                self.ptr,
+                rate,
+                GST_FORMAT_TIME,
+                GST_SEEK_FLAG_INSTANT_RATE_CHANGE,
+                GST_SEEK_TYPE_NONE,
+                -1,
                 GST_SEEK_TYPE_NONE,
                 -1,
             )

@@ -26,6 +26,7 @@ pub(super) const GST_FORMAT_TIME: c_int = 3;
 pub(super) const GST_SEEK_FLAG_FLUSH: c_int = 1 << 0;
 pub(super) const GST_SEEK_FLAG_ACCURATE: c_int = 1 << 1;
 pub(super) const GST_SEEK_FLAG_KEY_UNIT: c_int = 1 << 2;
+pub(super) const GST_SEEK_FLAG_INSTANT_RATE_CHANGE: c_int = 1 << 10;
 
 // `GstSeekType` (`<gst/gstevent.h>`).
 pub(super) const GST_SEEK_TYPE_NONE: c_int = 0;

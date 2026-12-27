@@ -669,8 +669,9 @@ pub(super) fn run_worker(
                     }
                 }
                 if want_playing && (want_rate - run.applied_rate).abs() > 1e-4 {
-                    let pos_ns = p.playbin().query_position_ns().unwrap_or(0);
-                    if p.seek(f64::from(want_rate), pos_ns, true) {
+                    if p.playbin().change_rate(f64::from(want_rate))
+                        || p.seek(f64::from(want_rate), p.playbin().query_position_ns().unwrap_or(0), true)
+                    {
                         run.applied_rate = want_rate;
                     }
                 }
