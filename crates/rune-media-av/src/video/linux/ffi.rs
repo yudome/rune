@@ -347,7 +347,7 @@ impl GstSampleRef {
             let buf = &*buf_ptr.cast::<GstBuffer>();
             (buf.pts, buf.duration)
         };
-        let pts = unclip_seek_pts(gst_ns_to_secs(raw_pts), gst_ns_to_secs(raw_dur), caps.frame_duration, seek_target);
+        let pts = unclip_seek_pts(gst_ns_to_secs(self.stream_time(raw_pts)), gst_ns_to_secs(raw_dur), caps.frame_duration, seek_target);
 
         if let Some(drm) = drm
             && !allowed_formats.is_empty()
@@ -382,9 +382,21 @@ impl GstSampleRef {
             let buf = &*buf_ptr.cast::<GstBuffer>();
             (buf.pts, buf.duration)
         };
-        let pts = unclip_seek_pts(gst_ns_to_secs(raw_pts), gst_ns_to_secs(raw_dur), caps.frame_duration, seek_target);
+        let pts = unclip_seek_pts(gst_ns_to_secs(self.stream_time(raw_pts)), gst_ns_to_secs(raw_dur), caps.frame_duration, seek_target);
         let frame = unpack_mapped_bytes(self.api, buf_ptr, &caps)?;
         Ok((frame, caps, pts))
+    }
+
+    /// Buffer timestamps may start above zero (B-frame reordering in MP4); positions and seeks
+    /// count from the start of the clip, which the sample's segment maps them to.
+    fn stream_time(&self, pts: u64) -> u64 {
+        const GST_FORMAT_TIME: c_int = 3;
+        // SAFETY: `self.ptr` is a live `GstSample*`; its segment is borrowed (transfer-none).
+        let at = unsafe {
+            let segment = (self.api.gst_sample_get_segment)(self.ptr);
+            (self.api.gst_segment_to_stream_time)(segment, GST_FORMAT_TIME, pts)
+        };
+        if at == u64::MAX { pts } else { at }
     }
 
     fn caps_and_buffer(&self) -> Result<(*const c_void, *mut c_void), String> {
