@@ -344,6 +344,8 @@ pub(crate) struct GstApi {
         unsafe extern "C" fn(*const c_void, *const c_char) -> *const c_char,
     pub(super) gst_sample_get_buffer: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
     pub(super) gst_sample_get_caps: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+    pub(super) gst_sample_get_segment: unsafe extern "C" fn(*mut c_void) -> *const c_void,
+    pub(super) gst_segment_to_stream_time: unsafe extern "C" fn(*const c_void, c_int, u64) -> u64,
     pub(super) gst_buffer_new_allocate:
         unsafe extern "C" fn(*mut c_void, usize, *mut c_void) -> *mut c_void,
     pub(super) gst_buffer_fill:
@@ -568,6 +570,8 @@ fn load_and_init_api() -> Result<GstApi, String> {
             gst_structure_get_string: dlsym_fn(gst, c"gst_structure_get_string")?,
             gst_sample_get_buffer: dlsym_fn(gst, c"gst_sample_get_buffer")?,
             gst_sample_get_caps: dlsym_fn(gst, c"gst_sample_get_caps")?,
+            gst_sample_get_segment: dlsym_fn(gst, c"gst_sample_get_segment")?,
+            gst_segment_to_stream_time: dlsym_fn(gst, c"gst_segment_to_stream_time")?,
             gst_buffer_new_allocate: dlsym_fn(gst, c"gst_buffer_new_allocate")?,
             gst_buffer_fill: dlsym_fn(gst, c"gst_buffer_fill")?,
             gst_buffer_map: dlsym_fn(gst, c"gst_buffer_map")?,
