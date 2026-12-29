@@ -19,6 +19,9 @@ use crate::Renderer;
 /// Transient deep bursts > 4 frames in flight allocate an overflow slot rather than blocking on
 /// `wait_idle`, and excess idle spares immediately trim back to `<= STEADY_RING_SPARES`.
 pub(crate) const STEADY_RING_SPARES: usize = 3;
+/// Consecutive uploads that must find the active texture idle before its idle spares are dropped,
+/// so a stream the GPU briefly catches up with keeps its ring.
+const IDLE_WRITES_BEFORE_TRIM: u8 = 60;
 /// Maximum distinct write rectangles kept in the catch-up log before falling back to used-rows.
 const MAX_WRITE_LOG: usize = 64;
 /// Upper bound on split sub-rectangles during 2D subtraction before falling back to used-rows.
@@ -45,6 +48,8 @@ pub(crate) struct PageTextureRing {
     free_fences: Vec<(u64, rune_gpu::SharedTextureFence)>,
     /// Reusable buffer for budgeted pending write rects peeked ahead of an in-flight rotation.
     incoming_scratch: Vec<[u32; 4]>,
+    /// Consecutive uploads that found the active texture idle.
+    idle_writes: u8,
 }
 
 impl PageTextureRing {
@@ -58,6 +63,7 @@ impl PageTextureRing {
             log_base_seq: 1,
             free_fences: Vec::new(),
             incoming_scratch: Vec::new(),
+            idle_writes: 0,
         }
     }
 
@@ -84,6 +90,13 @@ impl PageTextureRing {
         self.incoming_scratch.clear();
         self.incoming_scratch.shrink_to_fit();
         self.spares.len() != before
+    }
+
+    /// Counts one upload that found the active texture idle and returns whether enough came in a
+    /// row to drop the spares.
+    fn note_idle_write(&mut self) -> bool {
+        self.idle_writes = self.idle_writes.saturating_add(1);
+        self.idle_writes >= IDLE_WRITES_BEFORE_TRIM
     }
 
     /// Trims excess idle spares above `STEADY_RING_SPARES` (oldest-synced first) after a deep
@@ -644,6 +657,7 @@ impl Renderer {
             ring.incoming_scratch = incoming_rects;
             let prev_seq = ring.active_seq;
             ring.free_fences.clear();
+            ring.idle_writes = 0;
             ring.spares.push(RingSpare {
                 texture: prev_tex,
                 bind: prev_bind,
@@ -690,11 +704,14 @@ impl Renderer {
         uploaded
     }
 
-    /// Proactively trims idle temporary ring spares for shelf page `index` once the active
-    /// texture is idle again, clearing the ring slot when no spares remain.
+    /// Trims idle temporary ring spares for shelf page `index` once `IDLE_WRITES_BEFORE_TRIM`
+    /// uploads in a row found the active texture idle, clearing the ring slot when no spares
+    /// remain.
     fn trim_idle_ring_spares(&mut self, index: usize) {
         let empty = if let Some(ring) = self.uploads.block_images.page_rings[index].as_mut() {
-            ring.trim_idle_spares();
+            if ring.note_idle_write() {
+                ring.trim_idle_spares();
+            }
             ring.is_empty()
         } else {
             false
@@ -840,6 +857,15 @@ mod tests {
             ring.compute_catchup_rects(0, &holes, 256, false, &mut out),
             [[0, 0, 256, 256]].as_slice()
         );
+    }
+
+    #[test]
+    fn spares_are_trimmed_only_after_a_run_of_idle_writes() {
+        let mut ring = PageTextureRing::new(512, 512);
+        for _ in 1..IDLE_WRITES_BEFORE_TRIM {
+            assert!(!ring.note_idle_write());
+        }
+        assert!(ring.note_idle_write());
     }
 
     #[test]

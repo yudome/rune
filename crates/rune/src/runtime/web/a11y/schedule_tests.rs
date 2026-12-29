@@ -381,6 +381,7 @@ fn host_settle_flushes_within_settle_time_when_frames_run_every_100ms_after_scro
         )
     }
 
+    let _labels = crate::labels::test_lock();
     let t0 = crate::time::now();
     let rt = Runtime::new((), view, (390.0, 844.0), Env::new(false, 1.0));
     let mut host = HostHarness::new(rt, t0);
@@ -458,6 +459,7 @@ fn host_scroll_on_idle_page_flushes_without_follow_up_frame_and_consumer_demand_
         )
     }
 
+    let _labels = crate::labels::test_lock();
     let t0 = crate::time::now();
     let rt = Runtime::new((), view, (390.0, 400.0), Env::new(false, 1.0));
     let mut host = HostHarness::new(rt, t0);
@@ -677,6 +679,7 @@ fn visual_only_animations_trigger_zero_web_a11y_rebuilds() {
             .child(crate::el().key("spinner").w(16.0).h(16.0).looping(rune_motion::LoopSpec::rotation(1.0)))
     }
 
+    let _labels = crate::labels::test_lock();
     let t0 = crate::time::now();
     let rt = Runtime::new((), view, (390.0, 400.0), Env::new(false, 1.0));
     let mut host = HostHarness::new(rt, t0);
@@ -801,6 +804,7 @@ fn spatial_slide_loop_marks_web_a11y_spatial_moving_and_updates_mirror() {
         )
     }
 
+    let _labels = crate::labels::test_lock();
     let t0 = crate::time::now();
     let rt = Runtime::new((), view, (390.0, 400.0), Env::new(false, 1.0));
     let mut host = HostHarness::new(rt, t0);
@@ -894,6 +898,7 @@ fn host_live_region_spoken_text_change_flushes_at_zero_ms_during_spatial_motion(
 
     // Empty live region during initial spatial motion stays deferred with synced_build_id=None.
     let (status, unrelated) = (crate::LiveText::new(""), crate::LiveText::new("0"));
+    let _labels = crate::labels::test_lock();
     let t0 = crate::time::now();
     let rt = Runtime::new(State { status: status.clone(), alert: None, unrelated: unrelated.clone() }, view, (320.0, 200.0), Env::new(false, 1.0));
     let mut host = HostHarness::new(rt, t0);

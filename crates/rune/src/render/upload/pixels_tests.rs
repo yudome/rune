@@ -423,7 +423,7 @@ fn streaming_pixels_ring_rotates_with_zero_gpu_waits_and_zero_steady_allocations
     let px = Pixels::from_rgba(128, 128, filled(128, 128, [10, 20, 30, 255]));
     let mut images = ImageAtlas::default();
 
-    let waits_before = rune_gpu::metal_shared_texture_waits();
+    let waits_before = rune_gpu::metal_device_shared_texture_waits(device);
     let blits_before = rune_gpu::metal_device_blit_encoders_created(device);
     let mut steady_textures_created = 0u64;
     let mut steady_catchup_bytes = 0u64;
@@ -493,7 +493,7 @@ fn streaming_pixels_ring_rotates_with_zero_gpu_waits_and_zero_steady_allocations
 
     if rune_gpu::uses_shared_textures(device) {
         assert_eq!(
-            rune_gpu::metal_shared_texture_waits() - waits_before,
+            rune_gpu::metal_device_shared_texture_waits(device) - waits_before,
             0,
             "600 streaming Pixels frames must incur 0 wait_idle GPU stalls"
         );
@@ -547,7 +547,7 @@ fn streaming_pixels_subrect_update_rects_catches_up_across_ring_rotations() {
         ([64, 64, 64, 64], [230, 200, 40, 255]),
     ];
 
-    let waits_before = rune_gpu::metal_shared_texture_waits();
+    let waits_before = rune_gpu::metal_device_shared_texture_waits(device);
     // Submit initial frame + 4 back-to-back quadrant update_rects frames without polling between.
     for step in 0..=4usize {
         if step > 0 {
@@ -583,7 +583,7 @@ fn streaming_pixels_subrect_update_rects_catches_up_across_ring_rotations() {
     }
     if rune_gpu::uses_shared_textures(device) {
         assert_eq!(
-            rune_gpu::metal_shared_texture_waits() - waits_before,
+            rune_gpu::metal_device_shared_texture_waits(device) - waits_before,
             0,
             "sub-rect update_rects across ring rotations must incur 0 GPU waits"
         );

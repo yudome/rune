@@ -31,7 +31,16 @@ unsafe impl GlobalAlloc for Counting {
 }
 #[global_allocator]
 static A: Counting = Counting;
-fn allocs() -> usize { ALLOCS.with(Cell::get) }
+/// This thread's allocations so far. The first call in the process draws a window first, so its
+/// one-time setup (hooks, and the locks macOS allocates on first use) is never counted.
+fn allocs() -> usize {
+    static WARM: std::sync::Once = std::sync::Once::new();
+    WARM.call_once(|| {
+        let mut rt = Runtime::new((), |_: &(), _: &mut Cx<()>| col().child(text("warm").selectable(true)), (100.0, 100.0), Env::new(true, 1.0));
+        for _ in 0..3 { rt.frame(1.0 / 60.0); }
+    });
+    ALLOCS.with(Cell::get)
+}
 
 #[test]
 fn disabled_trace_hooks_neither_format_nor_allocate() {
@@ -226,6 +235,7 @@ fn gliding_scroll_with_cold_parents_twins_inh_cold_and_allocates_nothing_steady(
 
 #[test]
 fn a_cached_ink_probe_allocates_nothing() {
+    allocs();
     // Initialize fonts before ink records its cache epoch, and keep other test threads'
     // text systems from invalidating that epoch while we measure cache hits.
     let _families = rune::text::with_families("Inter", "IBM Plex Mono");

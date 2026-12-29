@@ -498,6 +498,20 @@ pub fn is_shared_texture_idle(texture: &crate::Texture) -> bool {
     }
 }
 
+/// Per-device count of blocking GPU waits inside `Shared::wait_texture_idle` on native Metal.
+#[doc(hidden)]
+pub fn metal_device_shared_texture_waits(device: &Device) -> u64 {
+    #[cfg(all(target_vendor = "apple", feature = "metal-backend"))]
+    {
+        metal::device_shared_texture_waits(device)
+    }
+    #[cfg(not(all(target_vendor = "apple", feature = "metal-backend")))]
+    {
+        let _ = device;
+        0
+    }
+}
+
 /// Process-wide count of blocking GPU waits inside `Shared::wait_texture_idle` on native Metal.
 #[doc(hidden)]
 pub fn metal_shared_texture_waits() -> u64 {

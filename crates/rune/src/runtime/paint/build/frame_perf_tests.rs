@@ -54,22 +54,34 @@ fn cross_runtime_scalar_measure_reuses_shared_cache_with_zero_shaping_allocs() {
     let _ = crate::text::lend(&mut probe, || crate::text::measure("warmup", &[], style, None));
     drop(probe);
 
-    let mut rt_warm = Runtime::new(
-        State { style, measure_allocs: Cell::new(usize::MAX) },
-        view,
-        (800.0, 600.0),
-        Env::new(true, 1.0),
-    );
-    rt_warm.frame(0.0);
-    assert!(rt_warm.core().tree.live_len() >= 1000);
+    // A font another test loads into the shared store empties the cache this measures, so try
+    // again until the store holds still from the first window to the second.
+    let mut rt_second = None;
+    for _ in 0..50 {
+        let fonts_before = crate::text::metrics_stamp();
+        let mut rt_warm = Runtime::new(
+            State { style, measure_allocs: Cell::new(usize::MAX) },
+            view,
+            (800.0, 600.0),
+            Env::new(true, 1.0),
+        );
+        rt_warm.frame(0.0);
+        assert!(rt_warm.core().tree.live_len() >= 1000);
 
-    let mut rt_second = Runtime::new(
-        State { style, measure_allocs: Cell::new(usize::MAX) },
-        view,
-        (800.0, 600.0),
-        Env::new(true, 1.0),
-    );
-    rt_second.frame(0.0);
+        let mut second = Runtime::new(
+            State { style, measure_allocs: Cell::new(usize::MAX) },
+            view,
+            (800.0, 600.0),
+            Env::new(true, 1.0),
+        );
+        second.frame(0.0);
+        let still = fonts_before.is_some() && crate::text::metrics_stamp() == fonts_before;
+        rt_second = Some(second);
+        if still {
+            break;
+        }
+    }
+    let rt_second = rt_second.unwrap();
     assert_eq!(
         rt_second.stats.shaped, 0,
         "second Runtime on shared fonts must reuse MeasureCache without shaping",

@@ -426,6 +426,7 @@ impl Shared {
             }
         };
         SHARED_TEXTURE_WAITS.fetch_add(1, Ordering::Relaxed);
+        self.texture_waits.fetch_add(1, Ordering::Relaxed);
         self.wait_cbs_through(target);
         self.retire_inner(true, false);
         uses.active() == 0

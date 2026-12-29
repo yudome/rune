@@ -55,6 +55,8 @@ pub mod subtitles;
 #[cfg(feature = "swipe-row")]
 pub mod swipe_row;
 pub mod syntax;
+#[cfg(test)]
+mod test_fonts;
 #[cfg(feature = "timeline")]
 pub mod timeline;
 mod tokens;

@@ -98,6 +98,7 @@ pub(crate) struct Shared {
     pub(super) recording: AtomicUsize,
     /// `MTLBlitCommandEncoder` instances created on this device.
     pub(super) blit_encoders: AtomicU64,
+    pub(super) texture_waits: AtomicU64,
     /// Per-subresource CPU `zero_shared_subresource` invocations on this device (test hook).
     pub(super) shared_texture_zeros: AtomicU64,
     /// Fast path flag indicating `spare_stores` tracks buffer stores with idle spares to trim.

@@ -59,7 +59,7 @@ fn make_wrapped_lines(n: usize) -> Vec<String> {
 fn large_docs_stay_within_budget_and_remeasure_at_most_one_block() {
     // Isolate each document size on a fresh thread so cold loads never reuse an earlier size's cache.
     for &n in &[32_762usize, 32_763, 50_000, 170_300] {
-        std::thread::spawn(move || {
+        std::thread::spawn(move || crate::test_fonts::with_private_fonts(move || {
             let k = Kit::neutral(true);
             let style = k.ty.mono;
             let mut lines = make_short_lines(n);
@@ -97,7 +97,7 @@ fn large_docs_stay_within_budget_and_remeasure_at_most_one_block() {
                 used_after <= WRAP_ROWS_BUDGET,
                 "n={n}: post-edit cache bytes {used_after} exceeded {WRAP_ROWS_BUDGET}",
             );
-        })
+        }))
         .join()
         .unwrap();
     }
@@ -110,7 +110,7 @@ fn large_docs_stay_within_budget_and_remeasure_at_most_one_block() {
 
 #[test]
 fn large_grouped_block_size_crossing_32_to_64_and_64_to_32_stays_incremental() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         assert_eq!(choose_block_lines(262_144), Some(32));
         assert_eq!(choose_block_lines(262_145), Some(64));
         let k = Kit::neutral(true);
@@ -150,14 +150,14 @@ fn large_grouped_block_size_crossing_32_to_64_and_64_to_32_stays_incremental() {
             assert!(got_dn.is_uniform_one());
             assert!(gutter_caches_slot().borrow().wrap_rows_bytes() <= WRAP_ROWS_BUDGET);
         }
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn large_soft_wrap_and_wrap_anywhere_edits_match_uncached_oracle() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let width = Some(180.0);
@@ -186,14 +186,14 @@ fn large_soft_wrap_and_wrap_anywhere_edits_match_uncached_oracle() {
             let used = gutter_caches_slot().borrow().wrap_rows_bytes();
             assert!(used > 0 && used <= WRAP_ROWS_BUDGET, "wrap cache bytes {used} > {WRAP_ROWS_BUDGET}");
         }
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn large_enter_backspace_paste_undo_and_folds_match_uncached_oracle() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let width = Some(180.0);
@@ -268,14 +268,14 @@ fn large_enter_backspace_paste_undo_and_folds_match_uncached_oracle() {
         let got_unfold = line_metrics_per_logical_line(&expanded_src, lines.len(), style, width, false, None);
         assert_eq!(take_measured_logical_lines(), 0, "re-expanding retained large fold must measure 0 lines");
         assert!(got_unfold.same_layout(&got_exp0));
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn large_cjk_height_overrides_and_dense_rebasing_match_uncached_oracle() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let mut lines = make_short_lines(33_000);
@@ -315,14 +315,14 @@ fn large_cjk_height_overrides_and_dense_rebasing_match_uncached_oracle() {
             got2.height_overrides().len(),
             lines.len() / 2,
         );
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn tier_crossing_multicaret_concurrent_editors_secure_and_rest_trim() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
 
@@ -344,7 +344,7 @@ fn tier_crossing_multicaret_concurrent_editors_secure_and_rest_trim() {
 
         // 1b. Real Grouped -> PerLine reverse crossing on a fresh thread (no retained PerLine entry
         // and with an edit so exact-identity cache hit is impossible).
-        std::thread::spawn(|| {
+        std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
             let k = Kit::neutral(true);
             let style = k.ty.mono;
             let mut rev_lines = make_short_lines(21_920);
@@ -364,7 +364,7 @@ fn tier_crossing_multicaret_concurrent_editors_secure_and_rest_trim() {
             let oracle_pl = line_metrics_per_logical_line_uncached(&d_pl, rev_lines.len(), style, None, false, None);
             take_measured_logical_lines();
             assert_metrics_eq(&got_pl, &oracle_pl, "Grouped -> PerLine");
-        })
+        }))
         .join()
         .unwrap();
 
@@ -395,12 +395,12 @@ fn tier_crossing_multicaret_concurrent_editors_secure_and_rest_trim() {
         let _ = line_metrics_per_logical_line(&doc_b, 40_000, style, None, false, None);
         assert_eq!(take_measured_logical_lines(), 0, "two 40k editors must both hit cache without thrashing");
         assert!(gutter_caches_slot().borrow().wrap_rows_bytes() <= WRAP_ROWS_BUDGET);
-    })
+    }))
     .join()
     .unwrap();
 
     // 4. `.secure()` uncached bypass never touches wrap_rows cache; rt.rest() & trim_unused() zero bytes & gauge.
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let secret = make_short_lines(34_000).join("\n");
@@ -479,14 +479,14 @@ fn tier_crossing_multicaret_concurrent_editors_secure_and_rest_trim() {
         assert_eq!(slot.borrow().wrap_rows_bytes(), 0, "rt.rest() must zero wrap_rows_bytes");
         assert_eq!(slot.borrow().wrap_rows.gauge_bytes(), 0, "rt.rest() must release SYNTAX_GAUGE lease");
         assert_eq!(scratch_slot.borrow().hashes.capacity(), 0, "rt.rest() must shrink scratch");
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn gutter_plan_uniform_fast_path_matches_general_path_across_digit_boundaries() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style: TextStyle = k.ty.mono;
         let line_count = 1_020usize;
@@ -567,7 +567,7 @@ fn gutter_plan_uniform_fast_path_matches_general_path_across_digit_boundaries() 
         assert_eq!(pk.total_rows(), 300 + 30);
         let back_u = pk.splice_range(0, 0, 16, &[1u32; 16]);
         assert!(back_u.is_uniform_one() && back_u.estimated_bytes() == 0);
-    })
+    }))
     .join()
     .unwrap();
 }
@@ -673,7 +673,7 @@ fn oracle_from_measure_line_metrics(
 
 #[test]
 fn streaming_full_measure_matches_measure_line_metrics_across_edge_cases() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
 
@@ -744,7 +744,7 @@ fn streaming_full_measure_matches_measure_line_metrics_across_edge_cases() {
             assert_metrics_eq(&got, &oracle, &format!(">32KiB single width={width:?} any={wrap_any}"));
             assert_metrics_eq(&sec, &oracle, &format!(">32KiB single secure width={width:?} any={wrap_any}"));
         }
-    })
+    }))
     .join()
     .unwrap();
 }

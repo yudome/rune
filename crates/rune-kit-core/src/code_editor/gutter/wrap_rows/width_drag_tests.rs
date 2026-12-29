@@ -200,7 +200,7 @@ fn width_sweep_parity_and_measurement_bounds_across_uniform_and_mixed_docs() {
         ("mixed_lf_any", "\n", true, false),
         ("mixed_crlf_any", "\r\n", true, false),
     ] {
-        std::thread::spawn(move || {
+        std::thread::spawn(move || crate::test_fonts::with_private_fonts(move || {
             let k = Kit::neutral(true);
             let style = k.ty.mono;
             let n = if uniform { 120 } else { 48 };
@@ -211,7 +211,7 @@ fn width_sweep_parity_and_measurement_bounds_across_uniform_and_mixed_docs() {
             };
             run_200_step_sweep(&doc, n, style, wrap_anywhere, uniform, label);
             assert!(gutter_caches_slot().borrow().wrap_rows_bytes() <= WRAP_ROWS_BUDGET);
-        })
+        }))
         .join()
         .unwrap();
     }
@@ -220,7 +220,7 @@ fn width_sweep_parity_and_measurement_bounds_across_uniform_and_mixed_docs() {
 #[test]
 fn five_hundred_frame_drag_preserves_warm_siblings_and_tier2_superblock_parity() {
     // 1. Two 10k-line docs (~120 KiB each): dragging doc_a 500 frames never evicts doc_b.
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let style = Kit::neutral(true).ty.mono;
         let n = 10_000usize;
         let doc_a = (0..n).map(|i| format!("a_{i:05}")).collect::<Vec<_>>().join("\n");
@@ -277,7 +277,7 @@ fn five_hundred_frame_drag_preserves_warm_siblings_and_tier2_superblock_parity()
             take_measured_logical_lines();
             assert_metrics_eq(&got, &oracle, &format!("tier2 w={w}"));
         }
-    })
+    }))
     .join()
     .unwrap();
 }
@@ -500,7 +500,7 @@ fn incremental_edit_modal_tie_then_widen_matches_oracle() {
 
 #[test]
 fn folded_gutter_plan_cache_parity_across_nested_folds_width_drag_and_caret_moves() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let style = Kit::neutral(true).ty.mono;
         let line_count = 60usize;
         let src = build_mixed_doc(line_count, "\n");
@@ -584,7 +584,7 @@ fn folded_gutter_plan_cache_parity_across_nested_folds_width_drag_and_caret_move
                 }
             }
         }
-    })
+    }))
     .join()
     .unwrap();
 }
