@@ -236,7 +236,42 @@ impl RuntimeCore {
         exact_virtual: Option<(&str, &str)>,
         focus_ring: bool,
     ) {
-        let mut was: Option<(NodeId, f64, Option<f32>, f64, scroll_offset::GlideCurve)> = None;
+        self.reveal_row_x_inner(app, scope, key, highlight, instant, exact_virtual, focus_ring, &[]);
+    }
+
+    /// [`Self::reveal_row_x`] respecting `r`'s per-viewport horizontal skip list.
+    pub(crate) fn reveal_row_x_for(
+        &mut self,
+        app: &mut dyn AppDriver,
+        r: &crate::runtime::ScrollReveal,
+        instant: bool,
+        exact_virtual: Option<(&str, &str)>,
+    ) {
+        self.reveal_row_x_inner(
+            app,
+            r.scope.as_deref(),
+            &r.key,
+            r.highlight.as_deref(),
+            instant,
+            exact_virtual,
+            r.focus_ring,
+            &r.skip_viewports,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn reveal_row_x_inner(
+        &mut self,
+        app: &mut dyn AppDriver,
+        scope: Option<&str>,
+        key: &str,
+        highlight: Option<&str>,
+        instant: bool,
+        exact_virtual: Option<(&str, &str)>,
+        focus_ring: bool,
+        skip_viewports: &[(NodeId, crate::el::ScrollAxes)],
+    ) {
+        let mut was: Option<(NodeId, f64, Option<super::super::reveal::focus::PrevGlide>, f64, scroll_offset::GlideCurve)> = None;
         for pass in 0..4 {
             let mut estimated = false;
             let mut target_idx = None;
@@ -298,7 +333,8 @@ impl RuntimeCore {
             let Some((v, left, width, viewport)) = geometry else {
                 return;
             };
-            if self.tree.node(v).hidden() {
+            let v_node = self.tree.node(v);
+            if v_node.hidden() || skip_viewports.iter().any(|&(id, a)| id == v_node.id && a.x()) {
                 return;
             }
             let (margin, id) = (
@@ -326,7 +362,7 @@ impl RuntimeCore {
                 } else {
                     st.x.offset
                 };
-                (st.x.offset, base, super::super::reveal::focus::glide_vel_x(st))
+                (st.x.offset, base, super::super::reveal::focus::prev_glide_x(st, max))
             };
             let raw_offset = if focus_ring {
                 scroll_edge::reveal_focus_sides(base, left, width, viewport, margin)

@@ -168,6 +168,7 @@ pub struct VulkanInstanceShared {
     pub api_version: u32,
     pub flags: InstanceFlags,
     pub enabled_extensions: Vec<&'static CStr>,
+    pub(crate) wayland_surface_cache: super::surface_cache::WaylandSurfaceCache,
     #[cfg(target_os = "linux")]
     _direct_drivers: Vec<vk::DynLib>,
     pub entry: vk::Entry,
@@ -269,8 +270,7 @@ impl VulkanInstance {
 
         #[cfg(target_os = "linux")]
         let direct_driver_libs = direct_drivers
-            .map(|loaded| loaded.libraries)
-            .unwrap_or_default();
+            .map_or_else(|| { super::icd_pin::pin_loaded_icds(); Vec::new() }, |l| l.libraries);
 
         Ok(Self {
             shared: Arc::new(VulkanInstanceShared {
@@ -278,6 +278,7 @@ impl VulkanInstance {
                 api_version,
                 flags,
                 enabled_extensions: extensions,
+                wayland_surface_cache: super::surface_cache::WaylandSurfaceCache::new(),
                 #[cfg(target_os = "linux")]
                 _direct_drivers: direct_driver_libs,
                 entry,

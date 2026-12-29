@@ -11,6 +11,10 @@ use crate::native_surface::{ColorInfo, Format, Transfer};
 pub(crate) const DXGI_FMT_R16G16B16A16_FLOAT: i32 = 10;
 /// `DXGI_FORMAT_B8G8R8A8_UNORM` (`87`).
 pub(crate) const DXGI_FMT_B8G8R8A8_UNORM: i32 = 87;
+/// `DXGI_FORMAT_AYUV` (`100`): 8-bit 4:4:4 packed YCbCr (sampled as `R8G8B8A8_UNORM`: V, U, Y, A).
+pub(crate) const DXGI_FMT_AYUV: i32 = 100;
+/// `DXGI_FORMAT_Y410` (`101`): 10-bit 4:4:4 packed YCbCr (sampled as `R10G10B10A2_UNORM`: U, Y, V, A).
+pub(crate) const DXGI_FMT_Y410: i32 = 101;
 /// `DXGI_FORMAT_NV12` (`103`): 8-bit 4:2:0 biplanar (`R8Unorm` Y + `Rg8Unorm` CbCr).
 pub(crate) const DXGI_FMT_NV12: i32 = 103;
 /// `DXGI_FORMAT_P010` (`104`): 10-bit left-aligned 4:2:0 biplanar (`R16Unorm` Y + `Rg16Unorm` CbCr).
@@ -18,19 +22,36 @@ pub(crate) const DXGI_FMT_P010: i32 = 104;
 /// Sentinel for CPU-only opaque formats (`Rgbx` / `Bgrx`) without a direct shared-texture mapping.
 const DXGI_FMT_UNSUPPORTED: i32 = -1;
 
+/// `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` (`0x2`).
+pub(crate) const D3D12_RES_FLAG_ALLOW_DEPTH_STENCIL: i32 = 2;
+/// `D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE` (`0x8`).
+pub(crate) const D3D12_RES_FLAG_DENY_SHADER_RESOURCE: i32 = 8;
+/// `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER` (`0x10`).
+pub(crate) const D3D12_RES_FLAG_ALLOW_CROSS_ADAPTER: i32 = 16;
+/// `D3D12_TEXTURE_LAYOUT_UNKNOWN` (`0`).
+pub(crate) const D3D12_TEX_LAYOUT_UNKNOWN: i32 = 0;
+
 /// Maximum width or height (in pixels) accepted for a Windows shared texture frame.
 pub(crate) const MAX_SHARED_DIM: u32 = 16384;
 
 #[cfg(target_os = "windows")]
 const _: () = {
     use rune_gpu::win_com::{
+        D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL,
+        D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE, D3D12_TEXTURE_LAYOUT_UNKNOWN, DXGI_FORMAT_AYUV,
         DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12, DXGI_FORMAT_P010,
-        DXGI_FORMAT_R16G16B16A16_FLOAT,
+        DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_Y410,
     };
     assert!(DXGI_FMT_R16G16B16A16_FLOAT == DXGI_FORMAT_R16G16B16A16_FLOAT.0);
     assert!(DXGI_FMT_B8G8R8A8_UNORM == DXGI_FORMAT_B8G8R8A8_UNORM.0);
+    assert!(DXGI_FMT_AYUV == DXGI_FORMAT_AYUV.0);
+    assert!(DXGI_FMT_Y410 == DXGI_FORMAT_Y410.0);
     assert!(DXGI_FMT_NV12 == DXGI_FORMAT_NV12.0);
     assert!(DXGI_FMT_P010 == DXGI_FORMAT_P010.0);
+    assert!(D3D12_RES_FLAG_ALLOW_DEPTH_STENCIL == D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL.0);
+    assert!(D3D12_RES_FLAG_DENY_SHADER_RESOURCE == D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE.0);
+    assert!(D3D12_RES_FLAG_ALLOW_CROSS_ADAPTER == D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER.0);
+    assert!(D3D12_TEX_LAYOUT_UNKNOWN == D3D12_TEXTURE_LAYOUT_UNKNOWN.0);
 };
 
 /// Expected raw `DXGI_FORMAT` discriminant for a [`Format`].
@@ -41,6 +62,8 @@ pub(crate) const fn expected_dxgi_format(format: Format) -> i32 {
         Format::Rgba16Float => DXGI_FMT_R16G16B16A16_FLOAT,
         Format::Nv12Video | Format::Nv12Full => DXGI_FMT_NV12,
         Format::P010Video | Format::P010Full => DXGI_FMT_P010,
+        Format::AyuvVideo | Format::AyuvFull => DXGI_FMT_AYUV,
+        Format::Y410Video | Format::Y410Full => DXGI_FMT_Y410,
     }
 }
 
@@ -53,6 +76,8 @@ pub(crate) const fn dxgi_format_label(format: Format) -> &'static str {
         Format::Rgba16Float => "RGBA16F",
         Format::Nv12Video | Format::Nv12Full => "NV12",
         Format::P010Video | Format::P010Full => "P010",
+        Format::AyuvVideo | Format::AyuvFull => "AYUV",
+        Format::Y410Video | Format::Y410Full => "Y410",
     }
 }
 
@@ -61,31 +86,31 @@ pub(crate) fn format_from_dxgi(dxgi: i32) -> Result<Format, String> {
     match dxgi {
         DXGI_FMT_B8G8R8A8_UNORM => Ok(Format::Bgra),
         DXGI_FMT_R16G16B16A16_FLOAT => Ok(Format::Rgba16Float),
+        DXGI_FMT_AYUV => Ok(Format::AyuvVideo),
+        DXGI_FMT_Y410 => Ok(Format::Y410Video),
         DXGI_FMT_NV12 => Ok(Format::Nv12Video),
         DXGI_FMT_P010 => Ok(Format::P010Video),
         other => Err(format!(
-            "unsupported DXGI format {other}; use BGRA8, RGBA16F, NV12, or P010"
+            "unsupported DXGI format {other}; use BGRA8, RGBA16F, AYUV, Y410, NV12, or P010"
         )),
     }
 }
 
-/// Selects full-range (`true`) vs video-range (`false`) for biplanar YCbCr formats. RGB formats
-/// are returned unchanged.
+/// Selects full-range (`true`) vs video-range (`false`) for YCbCr formats. RGB formats are
+/// returned unchanged.
 pub(crate) const fn with_full_range(format: Format, full_range: bool) -> Format {
     match format {
         Format::Nv12Video | Format::Nv12Full => {
-            if full_range {
-                Format::Nv12Full
-            } else {
-                Format::Nv12Video
-            }
+            if full_range { Format::Nv12Full } else { Format::Nv12Video }
         }
         Format::P010Video | Format::P010Full => {
-            if full_range {
-                Format::P010Full
-            } else {
-                Format::P010Video
-            }
+            if full_range { Format::P010Full } else { Format::P010Video }
+        }
+        Format::AyuvVideo | Format::AyuvFull => {
+            if full_range { Format::AyuvFull } else { Format::AyuvVideo }
+        }
+        Format::Y410Video | Format::Y410Full => {
+            if full_range { Format::Y410Full } else { Format::Y410Video }
         }
         other => other,
     }
@@ -97,9 +122,14 @@ pub(crate) fn default_color(format: Format) -> ColorInfo {
     match format {
         Format::Bgra | Format::Rgbx | Format::Bgrx => ColorInfo::default(),
         Format::Rgba16Float => ColorInfo { transfer: Transfer::Linear, ..ColorInfo::default() },
-        Format::Nv12Video | Format::Nv12Full | Format::P010Video | Format::P010Full => {
-            ColorInfo { transfer: Transfer::Bt709, ..ColorInfo::default() }
-        }
+        Format::Nv12Video
+        | Format::Nv12Full
+        | Format::P010Video
+        | Format::P010Full
+        | Format::AyuvVideo
+        | Format::AyuvFull
+        | Format::Y410Video
+        | Format::Y410Full => ColorInfo { transfer: Transfer::Bt709, ..ColorInfo::default() },
     }
 }
 
@@ -121,6 +151,12 @@ pub(crate) const fn copy_plane_formats(format: Format) -> ([rune_gpu::TextureFor
         }
         Format::P010Video | Format::P010Full => {
             ([rune_gpu::TextureFormat::R16Unorm, rune_gpu::TextureFormat::Rg16Unorm], true)
+        }
+        Format::AyuvVideo | Format::AyuvFull => {
+            ([rune_gpu::TextureFormat::AYUV, rune_gpu::TextureFormat::AYUV], false)
+        }
+        Format::Y410Video | Format::Y410Full => {
+            ([rune_gpu::TextureFormat::Y410, rune_gpu::TextureFormat::Y410], false)
         }
     }
 }
@@ -253,6 +289,53 @@ pub(crate) fn validate_crop_rect(
         ));
     }
     Ok(crop)
+}
+
+/// Whether `format` is eligible for opt-in D3D12 direct sampling without a pooled GPU copy.
+///
+/// `BGRA8`, `RGBA16F`, `NV12`, and `P010` can be direct-sampled in place. Packed 4:4:4 `AYUV` and
+/// `Y410` (and CPU-only `Rgbx`/`Bgrx`) stay on the pooled copy path.
+pub(crate) const fn supports_direct_sample_format(format: Format) -> bool {
+    matches!(
+        format,
+        Format::Bgra
+            | Format::Rgba16Float
+            | Format::Nv12Video
+            | Format::Nv12Full
+            | Format::P010Video
+            | Format::P010Full
+    )
+}
+
+/// Whether an opened D3D12 shared resource descriptor is safe to sample directly in place instead
+/// of copying into a pooled `CopyRing` slot.
+///
+/// Fails closed to `false` (copy fallback) for non-2D resources, multi-slice texture arrays,
+/// non-zero array slices, mipmapped or multisampled textures, unsupported formats (including
+/// `AYUV`/`Y410`), `DENY_SHADER_RESOURCE`, `ALLOW_DEPTH_STENCIL`, `ALLOW_CROSS_ADAPTER`, and
+/// non-`UNKNOWN` (such as row-major cross-adapter) layouts.
+#[allow(clippy::too_many_arguments)]
+pub(crate) const fn is_direct_sample_eligible(
+    format: Format,
+    is_texture_2d: bool,
+    array_size: u32,
+    array_slice: u32,
+    mip_levels: u32,
+    sample_count: u32,
+    resource_flags: i32,
+    texture_layout: i32,
+) -> bool {
+    let disallowed = D3D12_RES_FLAG_DENY_SHADER_RESOURCE
+        | D3D12_RES_FLAG_ALLOW_DEPTH_STENCIL
+        | D3D12_RES_FLAG_ALLOW_CROSS_ADAPTER;
+    supports_direct_sample_format(format)
+        && is_texture_2d
+        && array_size == 1
+        && array_slice == 0
+        && mip_levels == 1
+        && sample_count == 1
+        && (resource_flags & disallowed) == 0
+        && texture_layout == D3D12_TEX_LAYOUT_UNKNOWN
 }
 
 /// Computes the D3D11 subresource index for mip level 0 of `array_slice` (`D3D11CalcSubresource`).

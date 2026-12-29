@@ -170,7 +170,7 @@ impl RuntimeCore {
     }
 
     #[doc(hidden)] pub fn reveal_row_resolved(&mut self, app: &mut dyn AppDriver, r: &ScrollReveal, instant: bool, released: &[NodeId], exact_virtual: Option<(&str, &str)>) {
-        let (scope, key, highlight) = (r.scope.as_deref(), r.key.as_str(), r.highlight.as_deref());
+        let (scope, key) = (r.scope.as_deref(), r.key.as_str());
         self.resolve_stale_virtuals_for_reveal(app, scope, key);
         let allow = !instant && !self.reduced_motion && !self.settled;
         let explicit_glide = r.axes.y() && scroll_offset::reveal_glide_curve(r, allow).is_some();
@@ -215,7 +215,7 @@ impl RuntimeCore {
         }
         let other_instant = if r.focus_ring { instant } else { instant || glide };
         if r.axes.x() {
-            self.reveal_row_x(app, scope, key, highlight, other_instant, exact_virtual, r.focus_ring);
+            self.reveal_row_x_for(app, r, other_instant, exact_virtual);
         }
         if r.all_ancestors { self.reveal_ancestor_viewports(app, r, other_instant, released, exact_virtual); }
     }
@@ -454,7 +454,7 @@ impl RuntimeCore {
             }
             if self.scroll.requests.glide_reveal_is_idle() {
                 if !g.estimated && reveal.axes.x() {
-                    self.reveal_row_x(app, reveal.scope.as_deref(), &reveal.key, reveal.highlight.as_deref(), true, None, reveal.focus_ring);
+                    self.reveal_row_x_for(app, &reveal, true, None);
                 }
                 if g.stick && !self.viewport_growing(g.s_idx) {
                     let mut pinned_now = false;
@@ -535,7 +535,7 @@ impl RuntimeCore {
         let cover = if matches!(r.align, Some(crate::ScrollAlign::Start(_) | crate::ScrollAlign::End(_))) { 0.0 } else { self.stuck_cover_for(&path, scope, key, highlight)? };
         let &id = self.tree.path_ids.get(path.as_str())?;
         let s_idx = self.tree.slot_of_id(id)?;
-        if self.tree.node(s_idx).hidden() { return None; }
+        if self.tree.node(s_idx).hidden() || !r.allows_y(id) { return None; }
         // Intersect the scroll viewport's vertical span with `visual_viewport_y` / `keyboard_inset`
         // so soft keyboards and shifted visual viewports do not obscure revealed targets.
         let [_, sy] = crate::runtime::motion::tracks::scrolling::scrolled_delta_f64_tree(&self.tree, &self.scroll.scrolls, &self.commit.virtuals, s_idx);
@@ -583,7 +583,7 @@ impl RuntimeCore {
             if r.unless_visible && first && !g.estimated {
                 let reveal_to = scroll_edge::reveal_sides(scroll.offset, g.top, g.height, g.vis_viewport, g.margin).clamp(0.0, scroll.max);
                 if (reveal_to - scroll.offset).abs() <= 0.5 {
-                    let was = Some(Was { id: g.id, offset: scroll.offset, glide: scroll.glide(), viewport: g.viewport });
+                    let was = Some(Was { id: g.id, offset: scroll.offset, glide: focus::prev_glide_y(scroll, scroll.max), viewport: g.viewport });
                     if detach { scroll.release_pin(); }
                     self.scroll.requests.step(requests::Event::Stop { viewport: &g.path });
                     return (false, was);
@@ -603,7 +603,7 @@ impl RuntimeCore {
         if first { self.interrupt_scroll_coast(Some((g.id, false))); }
         let (was, cur, pinned) = {
             let Some(scroll) = self.scroll.scrolls.get_mut(&g.id) else { return (false, None) };
-            let was = first.then_some(Was { id: g.id, offset: scroll.offset, glide: scroll.glide(), viewport: g.viewport });
+            let was = first.then_some(Was { id: g.id, offset: scroll.offset, glide: focus::prev_glide_y(scroll, scroll.max), viewport: g.viewport });
             if first {
                 if detach { scroll.release_pin(); } else { scroll.halt(); }
                 if !detach { scroll.let_down = false; }
@@ -785,6 +785,6 @@ pub(super) struct RevealGeometry {
 pub(super) struct Was {
     #[doc(hidden)] pub id: NodeId,
     #[doc(hidden)] pub offset: f64,
-    pub(super) glide: Option<f32>,
+    pub(super) glide: Option<focus::PrevGlide>,
     pub(super) viewport: f64,
 }

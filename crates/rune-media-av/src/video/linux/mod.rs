@@ -33,6 +33,7 @@
 #[cfg(target_os = "linux")]
 pub(crate) mod abi;
 mod audio_sink;
+mod autoplug;
 #[cfg(test)]
 mod autoplug_tests;
 #[cfg(test)]
@@ -56,6 +57,10 @@ mod pipeline;
 mod pool_tests;
 #[cfg(test)]
 mod preroll_tests;
+#[cfg(target_os = "linux")]
+mod probe;
+#[cfg(target_os = "linux")]
+pub(super) use probe::probe_info;
 pub(crate) mod state;
 #[cfg(target_os = "linux")]
 mod still;
@@ -213,6 +218,12 @@ impl LinuxMediaHost for GstHost<'_> {
 pub(super) fn created(shared: &Arc<Shared>) {
     if let Err(err) = validate_source_syntax(&shared.source, &shared.headers) {
         lock(&shared.ctl).fail(err);
+        return;
+    }
+    if let Some(audio) = &shared.audio
+        && let Err(err) = validate_source_syntax(&audio.source, &audio.headers)
+    {
+        lock(&shared.ctl).fail(err);
     }
 }
 
@@ -278,6 +289,9 @@ pub(super) fn drive(shared: &Arc<Shared>) {
             rune_core::time::now(),
             false,
         );
+        if let Some(w) = &native.worker {
+            w.sync_audio_track(ctl.audio_tracks.requested, ctl.audio_tracks.request_gen);
+        }
     }
     shared.settle(true);
 }
@@ -342,7 +356,11 @@ pub(super) fn pull(shared: &Arc<Shared>, surface: &NativeSurface, _target: Insta
             rune_core::time::now(),
             true,
         );
-        (active, host.pending_push)
+        let pending = host.pending_push;
+        if let Some(w) = &native.worker {
+            w.sync_audio_track(ctl.audio_tracks.requested, ctl.audio_tracks.request_gen);
+        }
+        (active, pending)
     };
     if let Some((frame, frame_id)) = pending_push {
         let res = match frame {
