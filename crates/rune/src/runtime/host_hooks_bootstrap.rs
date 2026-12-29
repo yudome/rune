@@ -311,6 +311,7 @@ fn ensure_hot_dlopen_hooks() {
     crate::hot::ensure_dlopen_hooks();
 }
 
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(any(
     not(target_arch = "wasm32"),
     all(not(target_os = "unknown"), any(debug_assertions, feature = "tooling")),
@@ -323,6 +324,7 @@ fn ensure_runtime_tooling_hooks() {
     crate::tooling::ensure_runtime_hooks();
 }
 
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(all(
     any(target_os = "android", target_os = "ios"),
     any(
@@ -443,7 +445,9 @@ pub(crate) fn register_bootstraps() {
             );
         }
     }
+    #[cfg(any(feature = "tooling-hooks", test))]
     crate::app::tooling_hooks::register_bootstrap(crate::tooling::ensure_registered);
+    #[cfg(any(feature = "tooling-hooks", test))]
     #[cfg(all(
         not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")),
         any(
@@ -472,6 +476,7 @@ pub(crate) fn register_bootstraps() {
     host_hooks::register_media_headless_bootstrap(ensure_media_headless);
     #[cfg(all(feature = "hot", not(target_arch = "wasm32")))]
     host_hooks::register_hot_dlopen_bootstrap(ensure_hot_dlopen_hooks);
+    #[cfg(any(feature = "tooling-hooks", test))]
     #[cfg(any(
         not(target_arch = "wasm32"),
         all(not(target_os = "unknown"), any(debug_assertions, feature = "tooling")),
@@ -479,6 +484,7 @@ pub(crate) fn register_bootstraps() {
         test,
     ))]
     host_hooks::register_runtime_tooling_bootstrap(ensure_runtime_tooling_hooks);
+    #[cfg(any(feature = "tooling-hooks", test))]
     #[cfg(all(
         any(target_os = "android", target_os = "ios"),
         any(
