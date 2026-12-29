@@ -135,13 +135,14 @@ webgl = []
 # `rune::tooling::headless_run` and the test helpers work either way.
 # Development diagnostics, storybooks, rewind recording/viewer, motion-lint checks, and static
 # story preview bundles (`playground`, `rewind`, `motion_gate`, `tooling::preview` / `rune-preview`).
-# Enabled by `default` and implied by `tooling` and `hot`. Lean release apps opt out with
+# Enabled by `default` and implied by `tooling` and `hot`. Lean apps opt out with
 # `default-features = false` (without enabling `devtools`, `tooling`, or `hot`) to drop
-# `rune-preview` from the dependency graph and compile out `playground`, `rewind`, `motion_gate`,
-# `tooling::inspect_socket`, and `tooling::preview`; builds with the default `devtools` feature
-# and test builds compile `playground`, `rewind`, and `motion_gate` (debug builds with `json`
-# alone still compile `rewind` and `tooling::inspect_socket`, using stubs for `playground` and
-# `motion_gate`).
+# `rune-devtools` and `rune-preview` from the dependency graph and compile out `playground`,
+# `rewind`, `motion_gate`, `perf_warn`, `tooling::inspect_socket`, and `tooling::preview`
+# (including in debug builds with `json` alone), while keeping `rune::process_age`,
+# `rune::motion_gate::VerticalThumbMetrics`, and `rune-host`-backed `rune::tooling` items
+# available under `full-runtime`. Builds with `devtools` (and native test builds) compile
+# `playground`, `rewind`, and `motion_gate`.
 # Runtime static HTML/CSS first-frame exporter (`Runtime::snapshot_static_html`,
 # `Tx::snapshot_static_html`, `AppHandle::snapshot_static_html`, and `runtime::web::export`)
 # without implying `headless`, the frame-snapshot recorder, `devtools`, `tooling`, `a11y-tree`,
@@ -157,8 +158,7 @@ static-html-snapshot = ["full-runtime", "rune-el/static-html-snapshot", "rune-ru
 # headless stepper/shutter backends, and (unless `static-html-snapshot` is enabled separately)
 # static HTML exporter while keeping public data types and no-op/stub fallbacks.
 headless = ["full-runtime", "static-html-snapshot", "uber-shaders", "rune-el/headless", "rune-runtime/headless", "rune-runtime-a11y/headless", "rune-runtime-paint/headless", "rune-host/headless", "rune-devtools?/headless"]
-tooling-hooks = ["full-runtime", "dep:rune-devtools"]
-devtools = ["headless", "json", "tooling-hooks", "rune-el/devtools", "rune-runtime/devtools", "rune-runtime-a11y/devtools", "rune-runtime-paint/devtools", "rune-host/devtools", "rune-shell/devtools", "rune-devtools/devtools"]
+devtools = ["dep:rune-devtools", "headless", "json", "rune-el/devtools", "rune-runtime/devtools", "rune-runtime-a11y/devtools", "rune-runtime-paint/devtools", "rune-host/devtools", "rune-shell/devtools", "rune-devtools/devtools"]
 tooling = ["devtools", "headless", "uber-shaders", "rune-el/tooling", "rune-runtime/tooling", "rune-runtime-a11y/tooling", "rune-runtime-paint/tooling", "rune-host/tooling", "rune-shell/tooling", "rune-devtools/tooling"]
 # `--keys` and `--pointer` (keycaps and click ripples over headless frames and videos).
 # They draw with a second `Runtime`, about 1.46 MB of an app's exe and extra generic codegen on
