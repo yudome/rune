@@ -109,7 +109,6 @@ public APIs compiling as thin stubs so lean apps can omit code without condition
 | `spellcheck` / `hunspell` | Without `spellcheck`, `El::spellcheck` is a no-op everywhere; without `hunspell` (which implies `spellcheck`), Linux and web spellchecking fall back to a no-op while macOS and Windows keep OS spellcheckers. |
 | `animated` | Animated GIF, WebP, and APNG decode frame 0 only and `AnimationControl` is a stateful stub (not implied by `png`, `gif`, or `webp`). |
 | `headless` / `devtools` / `tooling` | Without `headless`, frame snapshots and static HTML export (`static-html-snapshot`) fall back to stubs / `StaticHtmlError::FeatureDisabled`; without `devtools` / `tooling`, playground, rewind, motion-gate, and release CLI headless flags compile as stubs. |
-| `tooling-hooks` | `rune-devtools` is not compiled: `rune::tooling`, `rune::motion_gate`, `rune::rewind`, and `rune::process_age` are absent, debug builds print no performance warnings and ignore Rune's command-line flags and `RUNE_INSPECT_SOCKET` (implied by `devtools`, `tooling`, and `hot`). |
 | `dx12-backend` | On Windows, native DX12 GPU rendering and precompiled `.dxbc` shader archives are off under `default-features = false`; Windows GPU apps must enable `dx12-backend` (or `direct-dx12`), while strictly CPU-rendered apps can enable `cpu-boot` alone. |
 | `metal-backend` | On macOS and iOS, native Metal GPU rendering is off under `default-features = false`; Apple GPU apps must enable `metal-backend`. |
 
