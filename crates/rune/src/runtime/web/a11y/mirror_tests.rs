@@ -492,6 +492,7 @@ fn live_text_updates_web_a11y_patch_snapshot_focus_and_schedule_without_commit()
     }
 
     let clock = crate::LiveText::new("00:00");
+    let _labels = crate::labels::test_lock();
     let status = crate::LiveText::new("idle");
     let count = crate::LiveText::new("0");
     let mut rt = Runtime::new(

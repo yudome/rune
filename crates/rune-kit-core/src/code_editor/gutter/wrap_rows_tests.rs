@@ -84,7 +84,7 @@ fn build_fixture(n: usize) -> Vec<String> {
 
 #[test]
 fn incremental_visual_rows_matches_full_measure_and_remeasures_only_changed_lines() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
     let k = Kit::neutral(true);
     let style = k.ty.mono;
     let width = 180.0;
@@ -196,7 +196,7 @@ fn incremental_visual_rows_matches_full_measure_and_remeasures_only_changed_line
     assert_eq!(take_measured_logical_lines(), 0, "interleaved chunks must both hit cache");
     assert_eq!(&*ra1, &*ra2);
     assert_eq!(&*rb1, &*rb2);
-    })
+    }))
     .join()
     .unwrap();
 }
@@ -271,7 +271,7 @@ fn gutter_plan_with_folds_and_code_editor_gutter_stay_aligned() {
 
 #[test]
 fn sub_half_point_width_straddling_word_break_never_shares_stale_bucket() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let line = "alpha beta gamma delta epsilon";
@@ -440,7 +440,7 @@ fn sub_half_point_width_straddling_word_break_never_shares_stale_bucket() {
             input_wide_again.rect[3],
         );
         assert_eq!(gutter_wide_again.text.as_deref(), Some("1\n2"));
-    })
+    }))
     .join()
     .unwrap();
 }

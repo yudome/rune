@@ -301,7 +301,7 @@ fn superblock_scan_bit_for_bit_parity_across_endings_replacements_and_boundaries
 
 #[test]
 fn large_170k_typing_enter_backspace_paste_undo_and_concurrent_editors() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         let k = Kit::neutral(true);
         let style = k.ty.mono;
         let n = 170_300usize;
@@ -422,14 +422,14 @@ fn large_170k_typing_enter_backspace_paste_undo_and_concurrent_editors() {
         let _ = line_metrics_per_logical_line(&doc_b_edit, n, style, None, false, None);
         assert!(take_superblock_hits() >= 330, "concurrent editor B must select its own superblocks");
         assert!(gutter_caches_slot().borrow().wrap_rows_bytes() <= WRAP_ROWS_BUDGET);
-    })
+    }))
     .join()
     .unwrap();
 }
 
 #[test]
 fn block_size_crossing_262144_262145_and_borderline_budget_drop_superblocks() {
-    std::thread::spawn(|| {
+    std::thread::spawn(|| crate::test_fonts::with_private_fonts(|| {
         assert_eq!(choose_block_lines(262_144), Some(32));
         assert_eq!(choose_block_lines(262_145), Some(64));
         let k = Kit::neutral(true);
@@ -481,7 +481,7 @@ fn block_size_crossing_262144_262145_and_borderline_budget_drop_superblocks() {
         );
 
         assert!(gutter_caches_slot().borrow().wrap_rows_bytes() <= WRAP_ROWS_BUDGET);
-    })
+    }))
     .join()
     .unwrap();
 
@@ -495,7 +495,7 @@ fn block_size_crossing_262144_262145_and_borderline_budget_drop_superblocks() {
     assert!(borderline_budget >= base_doc_bytes && borderline_budget < base_doc_bytes + sb_bytes);
 
     let border_doc_omit = border_doc.clone();
-    std::thread::spawn(move || {
+    std::thread::spawn(move || crate::test_fonts::with_private_fonts(move || {
         let k = Kit::neutral(true);
         let _ = line_metrics_per_logical_line_in_budget(
             &border_doc_omit, 33_000, k.ty.mono, None, false, rune::WordBreak::Normal, None, borderline_budget,
@@ -506,11 +506,11 @@ fn block_size_crossing_262144_262145_and_borderline_budget_drop_superblocks() {
             Some(false),
             "borderline entry must drop superblocks = None before allocation to stay within budget",
         );
-    })
+    }))
     .join()
     .unwrap();
 
-    std::thread::spawn(move || {
+    std::thread::spawn(move || crate::test_fonts::with_private_fonts(move || {
         let k = Kit::neutral(true);
         let exact_budget = base_doc_bytes + sb_bytes;
         let _ = line_metrics_per_logical_line_in_budget(
@@ -522,7 +522,7 @@ fn block_size_crossing_262144_262145_and_borderline_budget_drop_superblocks() {
             Some(true),
             "entry fitting base + superblocks within budget must retain superblocks = Some(_)",
         );
-    })
+    }))
     .join()
     .unwrap();
 }

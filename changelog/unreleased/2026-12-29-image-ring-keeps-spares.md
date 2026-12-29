@@ -1,0 +1,1 @@
+- Keep a streaming image page's spare textures on Metal until 60 uploads in a row find the GPU idle, so a stream the GPU briefly catches up with no longer frees and recreates them.

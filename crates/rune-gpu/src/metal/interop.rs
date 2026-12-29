@@ -228,6 +228,12 @@ pub fn shared_texture_waits() -> u64 {
     submit::shared_texture_waits()
 }
 
+/// Per-device count of blocking GPU waits inside `Shared::wait_texture_idle` when `device` belongs
+/// to Rune's native Metal backend (0 otherwise).
+pub fn device_shared_texture_waits(device: &crate::Device) -> u64 {
+    as_metal_device(device).map_or(0, |d| d.shared.texture_waits.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 /// Non-blocking reap of completed command buffers on `device` without running user callbacks.
 pub fn reap_shared_device(device: &crate::Device) {
     if let Some(d) = as_metal_device(device) {

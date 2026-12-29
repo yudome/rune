@@ -712,6 +712,10 @@ mod cache_tests {
 
     #[test]
     fn handle_caches_snapshot_and_invalidates_across_layout_and_text_keys() {
+        crate::test_fonts::with_private_fonts(check_snapshot_invalidation);
+    }
+
+    fn check_snapshot_invalidation() {
         let k = Kit::neutral(true);
         let style = k.ty.mono.family(Family::Mono).optical_sizing(OpticalSize::Auto);
         let handle = CodeLayoutHandle::new();
@@ -876,6 +880,10 @@ mod cache_tests {
 
     #[test]
     fn editor_handle_caches_caret_moves_and_invalidates_on_edit_direct_write_and_secure() {
+        crate::test_fonts::with_private_fonts(check_editor_handle_cache);
+    }
+
+    fn check_editor_handle_cache() {
         let k = Kit::neutral(true);
         let handle = CodeLayoutHandle::new();
         let mut edit = TextEdit::new("alpha\nbeta\ngamma");
@@ -996,7 +1004,7 @@ mod cache_tests {
         let sb_bytes = (LINES / 512) * 16;
         let run = |with_handle: bool, wrap: bool| {
             let doc = text.clone();
-            std::thread::spawn(move || {
+            std::thread::spawn(move || crate::test_fonts::with_private_fonts(move || {
                 let k = Kit::neutral(true);
                 let edit = TextEdit::new(&doc);
                 let handle = CodeLayoutHandle::new();
@@ -1009,7 +1017,7 @@ mod cache_tests {
                 }
                 drop(editor.build(&k));
                 gutter_caches_slot().borrow().wrap_rows_bytes()
-            })
+            }))
             .join()
             .unwrap()
         };
