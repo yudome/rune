@@ -452,6 +452,23 @@ pub(crate) fn adapter_device_with_optional_features(
     created
 }
 
+/// Adapter, device, and queue no other test shares, requesting `adapter.features() & optional_mask`.
+///
+/// Tests that register a `DevicePipelineGuard` need one: on a shared device the registered cache
+/// is visible to every sibling test, including those that rely on a cache miss.
+pub(crate) fn private_adapter_device_and_queue(
+    optional_mask: rune_gpu::Features,
+) -> Option<GpuTriple> {
+    if is_isolated_test_process() {
+        let instance = create_instance();
+        return create_adapter_device_with_optional_features(&instance, optional_mask);
+    }
+    let created = create_adapter_device_with_optional_features(shared_instance(), optional_mask)?;
+    register_cached_device(&created.1);
+    arm_thread_drain();
+    Some(created)
+}
+
 #[test]
 fn isolated_process_does_not_retain_real_device_in_static_cache() {
     if !is_isolated_test_process() {

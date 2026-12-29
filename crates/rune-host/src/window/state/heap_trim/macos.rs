@@ -123,13 +123,14 @@ fn spawn_relief(task_name: &'static str, post_compile: bool, enforce_quiet: bool
     }
     // Move RAII guard into worker closure: both spawn failure and worker unwind drop it cleanly.
     let mut guard = InFlightGuard { post_compile, completed: false };
-    let _ = rune_core::task::spawn(task_name, move || {
+    rune_core::task::spawn(task_name, move || {
         if trim_enabled() {
             run_pressure_relief();
         }
         guard.completed = true;
         drop(guard);
-    });
+    })
+    .ok();
 }
 
 #[doc(hidden)] pub fn maybe_trim_heap_post_compile() {

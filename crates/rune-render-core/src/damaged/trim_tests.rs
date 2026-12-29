@@ -421,9 +421,15 @@ fn retained_damage_volatile_tracking_skips_resident_promote_and_wires_focus_and_
         fn with_live_device_for_trim(&self, f: &mut dyn FnMut(&rune_gpu::Device)) { f(&self.0); }
     }
 
-    let Some((device, _queue)) = crate::test_gpu::real_device_and_queue() else {
+    // The volatile hint needs an idle device, which one shared with sibling tests is not.
+    let Some((adapter, device, _queue)) =
+        crate::test_gpu::private_adapter_device_and_queue(rune_gpu::Features::empty())
+    else {
         return;
     };
+    if adapter.get_info().backend == rune_gpu::Backend::Noop {
+        return;
+    }
 
     let format = rune_gpu::TextureFormat::Rgba8Unorm;
     let mut renderer = crate::Renderer::new(&device, format);
