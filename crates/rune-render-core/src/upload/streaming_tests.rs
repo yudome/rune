@@ -433,67 +433,68 @@ fn prepare_flushes_pending_bgr_masks_before_gpu_atlas_upload() {
         return;
     };
 
-    rune_text::note_dual_source(true);
-    let style = rune_core::TextStyle::new(15.0, 400.0);
-    let sample = "Hemp Quick Brown";
+    rune_text::with_dual_source_for_test(true, || {
+        let style = rune_core::TextStyle::new(15.0, 400.0);
+        let sample = "Hemp Quick Brown";
 
-    let mut text = rune_text::TextSystem::default();
-    let _c1 = text.set_respect_user_font_smoothing(false);
-    text.atlas
-        .outlines
-        .set_support(rune_text::outline::Support::MasksOnly);
-    text.set_font_smoothing(rune_text::FontSmoothing::WindfoilRgb);
-    assert!(text.set_subpixel_order(rune_text::SubpixelOrder::Bgr));
-    let mut quads = Vec::new();
-    text.glyphs(sample, style, 1.0, [10.0, 20.0], &mut quads);
-    assert!(!quads.is_empty());
-    assert!(text.atlas.has_pending_fills());
-    assert!(!text.atlas.page_needs_upload(0));
+        let mut text = rune_text::TextSystem::default();
+        let _c1 = text.set_respect_user_font_smoothing(false);
+        text.atlas
+            .outlines
+            .set_support(rune_text::outline::Support::MasksOnly);
+        text.set_font_smoothing(rune_text::FontSmoothing::WindfoilRgb);
+        assert!(text.set_subpixel_order(rune_text::SubpixelOrder::Bgr));
+        let mut quads = Vec::new();
+        text.glyphs(sample, style, 1.0, [10.0, 20.0], &mut quads);
+        assert!(!quads.is_empty());
+        assert!(text.atlas.has_pending_fills());
+        assert!(!text.atlas.page_needs_upload(0));
 
-    let mut sync_ref = rune_text::TextSystem::default();
-    let _c2 = sync_ref.set_respect_user_font_smoothing(false);
-    sync_ref
-        .atlas
-        .outlines
-        .set_support(rune_text::outline::Support::Drawn);
-    sync_ref.set_font_smoothing(rune_text::FontSmoothing::WindfoilRgb);
-    assert!(sync_ref.set_subpixel_order(rune_text::SubpixelOrder::Bgr));
-    let mut ref_quads = Vec::new();
-    sync_ref.glyphs(sample, style, 1.0, [10.0, 20.0], &mut ref_quads);
-    assert_eq!(quads.len(), ref_quads.len());
+        let mut sync_ref = rune_text::TextSystem::default();
+        let _c2 = sync_ref.set_respect_user_font_smoothing(false);
+        sync_ref
+            .atlas
+            .outlines
+            .set_support(rune_text::outline::Support::Drawn);
+        sync_ref.set_font_smoothing(rune_text::FontSmoothing::WindfoilRgb);
+        assert!(sync_ref.set_subpixel_order(rune_text::SubpixelOrder::Bgr));
+        let mut ref_quads = Vec::new();
+        sync_ref.glyphs(sample, style, 1.0, [10.0, 20.0], &mut ref_quads);
+        assert_eq!(quads.len(), ref_quads.len());
 
-    let gen_before = renderer.layers.atlas_content_gen;
-    renderer.prepare(&device, &queue, &mut text.atlas, &[], (320, 200));
+        let gen_before = renderer.layers.atlas_content_gen;
+        renderer.prepare(&device, &queue, &mut text.atlas, &[], (320, 200));
 
-    assert!(
-        !text.atlas.has_pending_fills(),
-        "prepare must drain all pending BGR fills"
-    );
-    assert!(
-        !text.atlas.page_needs_upload(0),
-        "flushed BGR masks must be uploaded during frame-1 prepare, not left dirty for frame 2"
-    );
-    assert!(
-        renderer.layers.atlas_content_gen > gen_before,
-        "frame-1 upload of flushed BGR masks must advance atlas_content_gen"
-    );
+        assert!(
+            !text.atlas.has_pending_fills(),
+            "prepare must drain all pending BGR fills"
+        );
+        assert!(
+            !text.atlas.page_needs_upload(0),
+            "flushed BGR masks must be uploaded during frame-1 prepare, not left dirty for frame 2"
+        );
+        assert!(
+            renderer.layers.atlas_content_gen > gen_before,
+            "frame-1 upload of flushed BGR masks must advance atlas_content_gen"
+        );
 
-    let got_alpha = text.atlas.read_page_alpha(0);
-    let ref_alpha = sync_ref.atlas.read_page_alpha(0);
-    let stride = rune_text::ATLAS_SIZE as usize;
-    for (q, rq) in quads.iter().zip(&ref_quads) {
-        let [ux, uy] = q.atlas_uv();
-        let [rx, ry] = rq.atlas_uv();
-        let w = q.rect[2].round() as u32 * 3;
-        let h = q.rect[3].round() as u32;
-        for row in 0..h {
-            let gs = (uy as u32 + row) as usize * stride + ux as usize;
-            let rs = (ry as u32 + row) as usize * stride + rx as usize;
-            assert_eq!(
-                &got_alpha[gs..gs + w as usize],
-                &ref_alpha[rs..rs + w as usize],
-                "flushed BGR mask bytes must match synchronous Drawn BGR bit-for-bit"
-            );
+        let got_alpha = text.atlas.read_page_alpha(0);
+        let ref_alpha = sync_ref.atlas.read_page_alpha(0);
+        let stride = rune_text::ATLAS_SIZE as usize;
+        for (q, rq) in quads.iter().zip(&ref_quads) {
+            let [ux, uy] = q.atlas_uv();
+            let [rx, ry] = rq.atlas_uv();
+            let w = q.rect[2].round() as u32 * 3;
+            let h = q.rect[3].round() as u32;
+            for row in 0..h {
+                let gs = (uy as u32 + row) as usize * stride + ux as usize;
+                let rs = (ry as u32 + row) as usize * stride + rx as usize;
+                assert_eq!(
+                    &got_alpha[gs..gs + w as usize],
+                    &ref_alpha[rs..rs + w as usize],
+                    "flushed BGR mask bytes must match synchronous Drawn BGR bit-for-bit"
+                );
+            }
         }
-    }
+    });
 }

@@ -50,8 +50,8 @@ macro_rules! impl_mtl_label {
                 /// Returns the retained debug label, if set.
                 #[inline]
                 pub fn label(&self) -> Option<crate::NSString> {
-                    // SAFETY: `self` is a valid Metal object exposing `-label`.
                     let raw: *const crate::AnyObject =
+                        // SAFETY: `self` is a valid Metal object exposing `-label`.
                         unsafe { crate::msg_send![self.as_objc_ptr(), label] };
                     // SAFETY: Retains the toll-free bridged `NSString *` if non-null.
                     unsafe { crate::NSString::retain_ptr(raw) }
@@ -80,8 +80,8 @@ macro_rules! impl_mtl_device {
                 /// Returns the retained [`MTLDevice`] that created this object.
                 #[inline]
                 pub fn device(&self) -> crate::Retained<MTLDevice> {
-                    // SAFETY: `self` is a valid Metal object exposing `-device`.
                     let raw: *mut MTLDevice =
+                        // SAFETY: `self` is a valid Metal object exposing `-device`.
                         unsafe { crate::msg_send![self.as_objc_ptr(), device] };
                     // SAFETY: Retains the non-null owning device.
                     unsafe { crate::Retained::retain_raw(raw) }

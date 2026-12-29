@@ -136,7 +136,7 @@ static REGISTERED: Mutex<Option<FxHashSet<String>>> = Mutex::new(None);
             obj
         }
 
-        #[doc(hidden)] pub fn sink(this: *mut AnyObject) -> Option<super::ServiceSink> {
+        pub(super) fn sink(this: *mut AnyObject) -> Option<super::ServiceSink> {
             // SAFETY: Caller verified `this` is a non-null `RuneServicesProvider` instance.
             let slot = unsafe { ivar_ptr_mut::<*mut c_void>(this, SINK_IVAR) }?;
             // SAFETY: `SINK_IVAR` is immutable after `new` until `dealloc`.
@@ -272,7 +272,7 @@ fn extract_from_raw_pasteboard(ptr: *mut AnyObject, user_data: Option<String>) -
     }
 }
 
-#[doc(hidden)] pub fn pb_type(raw: *const AnyObject) -> Option<NSString> {
+fn pb_type(raw: *const AnyObject) -> Option<NSString> {
     // SAFETY: Caller passes an immutable AppKit `NSPasteboardType*` static `NSString *`.
     unsafe { NSString::retain_ptr(raw) }
 }

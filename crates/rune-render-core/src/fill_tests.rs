@@ -37,13 +37,8 @@ fn fill_projection_alignment_packs_four_heights_at_exact_stride() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn test_adapter_device_and_queue() -> Option<(rune_gpu::Adapter, rune_gpu::Device, rune_gpu::Queue)> {
-    crate::test_gpu::default_adapter_device_and_queue()
-}
-
-#[cfg(not(target_arch = "wasm32"))]
 fn test_device_and_queue() -> Option<(rune_gpu::Device, rune_gpu::Queue)> {
-    test_adapter_device_and_queue().map(|(_, device, queue)| (device, queue))
+    crate::test_gpu::default_device_and_queue()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -477,7 +472,7 @@ fn gpu_fills_without_t2t_copy_preserve_settled_glyphs_across_rest_and_page_growt
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn fill_atlas_preserves_pending_fills_when_fill_pass_not_ready() {
-    let Some((adapter, device, queue)) = test_adapter_device_and_queue() else {
+    let Some((adapter, device, queue)) = crate::test_gpu::private_adapter_device_and_queue(rune_gpu::Features::empty()) else {
         return;
     };
     let Ok(mut renderer) = Renderer::try_create(&device, OFFSCREEN_FORMAT, false) else {

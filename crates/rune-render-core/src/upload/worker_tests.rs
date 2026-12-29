@@ -513,6 +513,12 @@ fn touch_active_and_evict_stale_retain_active_and_drop_expired_with_empty_keep_s
 
     const DEV_KEY: u64 = 0xfeed_0059_u64;
 
+    let _budget_lock = crate::upload::images::tests::BUDGET_TEST_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    #[cfg(feature = "test-hooks")]
+    let _scope = rune_image::enter_gpu_budget_test_scope();
+
     struct CaptureUploader {
         wanted: [ImageId; 2],
         alive: Arc<AtomicBool>,

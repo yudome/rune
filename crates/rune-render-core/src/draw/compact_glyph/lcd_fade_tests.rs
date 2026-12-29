@@ -544,7 +544,7 @@ fn rebind_for_windfoil_with_active_lcd_wide_skipped_builds_lcd_gray_fallbacks_an
     };
     use crate::{OFFSCREEN_FORMAT, OFFSCREEN_FORMAT_LINEAR, Renderer, pipelines::cache::DevicePipelineGuard};
 
-    let Some((adapter, device, queue)) = test_adapter_device_and_queue() else { return };
+    let Some((adapter, device, queue)) = crate::test_gpu::private_adapter_device_and_queue(rune_gpu::Features::DUAL_SOURCE_BLENDING) else { return };
     if !supports_compact_glyphs(&device) { return; }
     let _guard = DevicePipelineGuard::register(&adapter, &device);
     let extra_fmt = OFFSCREEN_FORMAT_LINEAR;
@@ -620,7 +620,7 @@ fn uncached_windfoil_select_with_gray_wide_skipped_rebuilds_synchronously_preser
     let gray: Vec<Instance> = (0..12).map(|i| gray_glyph(i as f32 * 8.0, 0.0, 0, [1.0; 4])).collect();
     let mut atlas = rune_text::Atlas::new();
 
-    // Active with non-empty wide_skipped (no DevicePipelineGuard -> guaranteed cache miss).
+    // Active with non-empty wide_skipped (no DevicePipelineGuard on the shared device -> guaranteed cache miss).
     let mut r = Renderer::new_classic(&device, OFFSCREEN_FORMAT);
     r.add_format(&device, OFFSCREEN_FORMAT_LINEAR);
     activate_compact_gray(&mut r, &device, &queue, &mut atlas, &gray);

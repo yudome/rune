@@ -412,7 +412,7 @@ fn settle_worker_job_skips_cached_prewarm_failures_and_reports_fresh_errors_once
 
 #[cfg(not(target_arch = "wasm32"))]
 fn test_adapter_and_device() -> Option<(rune_gpu::Adapter, rune_gpu::Device, rune_gpu::Queue)> {
-    crate::test_gpu::default_adapter_device_and_queue()
+    crate::test_gpu::private_adapter_device_and_queue(rune_gpu::Features::empty())
 }
 
 #[cfg(not(target_arch = "wasm32"))]

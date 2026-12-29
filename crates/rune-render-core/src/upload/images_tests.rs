@@ -50,7 +50,7 @@ fn give_back_all_under_active_gpu_budget_resets_drawn_buffers_while_pruning_imag
     let Some((device, queue)) = test_device_and_queue() else {
         return;
     };
-    let budget = GpuBudgetGuard::activate(64 << 20);
+    let _budget = GpuBudgetGuard::activate(64 << 20);
     assert!(rune_image::gpu_budget_active());
 
     let mut renderer = Renderer::new(&device, OFFSCREEN_FORMAT);
@@ -114,8 +114,9 @@ fn give_back_all_under_active_gpu_budget_resets_drawn_buffers_while_pruning_imag
         "give_back(true) under active GPU budget must prune rather than wipe live images"
     );
 
+    // Disabled in place: dropping the guard would let the next waiting test enable it again.
     // Once the GPU budget is disabled, give_back(true) falls back to full clear_images().
-    drop(budget);
+    rune_image::ImageCache::set_gpu_budget(None);
     assert!(!rune_image::gpu_budget_active());
     let _ = renderer.give_back(true, &mut resident, &images);
     assert!(!renderer.has_images());

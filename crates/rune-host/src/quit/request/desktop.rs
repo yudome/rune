@@ -69,7 +69,7 @@ static CALLBACKS: Mutex<Vec<(ConsentToken, DecisionCallback)>> = Mutex::new(Vec:
     }
     let invoke_all = |batch: Vec<(DecisionCallback, bool)>| {
         for (cb, allow) in batch {
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(allow)));
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(allow))).ok();
         }
     };
     let shared = Arc::new(Mutex::new(callbacks));
