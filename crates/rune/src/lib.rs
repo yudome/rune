@@ -139,6 +139,7 @@ pub(crate) use rune_shell::message_dialog;
 #[cfg(any(feature = "devtools", test))]
 pub mod motion_gate;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(not(any(feature = "devtools", test)))]
 #[doc(hidden)]
 #[allow(unused_imports)]
@@ -149,6 +150,7 @@ pub mod native_view;
 #[cfg(any(feature = "devtools", test))]
 pub mod playground;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(not(any(feature = "devtools", test)))]
 #[allow(unused_imports)]
 pub(crate) use rune_devtools::playground;
@@ -177,9 +179,11 @@ pub(crate) use rune_shell::print;
 #[cfg(feature = "full-runtime")]
 pub mod render;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(any(feature = "devtools", all(debug_assertions, feature = "json"), test))]
 pub mod rewind;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(not(any(feature = "devtools", all(debug_assertions, feature = "json"), test)))]
 #[allow(unused_imports)]
 pub(crate) use rune_devtools::rewind;
@@ -210,6 +214,7 @@ pub(crate) use rune_shell::taskbar;
 #[cfg(feature = "full-runtime")]
 pub mod text;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 pub mod tooling;
 #[cfg(feature = "full-runtime")]
 #[cfg(feature = "desktop-shell")]
@@ -260,6 +265,7 @@ pub(crate) use runtime::{
     SceneSetup, with_scene_clock, with_scene_setup, with_scene_setup_windows,
 };
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 pub(crate) use tooling::virtual_desktop as desktop;
 #[cfg(feature = "full-runtime")]
 #[cfg(not(target_arch = "wasm32"))]
@@ -767,10 +773,12 @@ pub use platform::win32::raise_threads;
 #[cfg(any(feature = "devtools", test))]
 pub use playground::{Play, Playground, Stage, Step, Story};
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(not(any(feature = "devtools", all(debug_assertions, feature = "json"), test)))]
 #[allow(unused_imports)]
 pub(crate) use rune_devtools::playground::Playground;
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 #[cfg(all(debug_assertions, feature = "json", not(any(feature = "devtools", test))))]
 #[doc(hidden)]
 #[allow(unused_imports)]
@@ -1051,6 +1059,7 @@ pub use titlebar::{ChromeInsets, Titlebar};
 #[cfg(feature = "full-runtime")]
 pub use tok::{Family, OpticalSize, TextStyle};
 #[cfg(feature = "full-runtime")]
+#[cfg(any(feature = "tooling-hooks", test))]
 pub use tooling::process_age;
 #[cfg(feature = "full-runtime")]
 pub use tracked::{Reads, Tracked, TrackedToken, tracked_reads};
@@ -1187,6 +1196,7 @@ fn init_rune_el_hooks_cold() {
             let _ = (at, wait);
         },
     });
+    #[cfg(any(feature = "tooling-hooks", test))]
     rune_el::hooks::register_perf_warn(rune_el::hooks::PerfWarnHooks {
         live_text_ignored: |site, reason| { #[cfg(debug_assertions)] runtime::tooling_hooks::live_text_ignored(site, reason); #[cfg(not(debug_assertions))] let _ = (site, reason); },
         text_wrap_ignored: |method, site| { #[cfg(debug_assertions)] tooling::perf_warn::text_wrap_ignored(method, site); #[cfg(not(debug_assertions))] let _ = (method, site); },
