@@ -37,6 +37,7 @@ use super::*;
     #[doc(hidden)] pub press_to: Option<Color>,
     #[doc(hidden)] pub group_rect: [f32; 4],
     #[doc(hidden)] pub group_hidden: bool,
+    #[doc(hidden)] pub target_opacity_hidden: bool,
     #[doc(hidden)] pub scale: f32,
     #[doc(hidden)] pub scale_motion: ScaleMotion,
     #[doc(hidden)] pub held_moving: bool,
@@ -394,23 +395,31 @@ impl PaintBuildFinishColdCoreExt for RuntimeCore {
                 layers,
             );
             if loop_drawn {
-                let root_inh = self.root_inh();
-                self.paint.note_slide(
-                    &self.tree,
-                    self.tree.geom(&self.commit.layout),
-                    &self.motion,
-                    &self.scene,
-                    self.instances.len(),
-                    s,
-                    self.viewport,
-                    self.reduced_motion,
-                    root_inh,
-                    i,
-                    outer,
-                    rect_pt,
-                    rs,
-                    (if unscaled { 1.0 } else { sc }, sc),
-                );
+                // Skip counter-slide recording when either half has ended: `build` omits ended
+                // tracks from `drawn_loops`, so recording a 2-loop slide would exceed it.
+                let ended = |j: usize| {
+                    let id = self.tree.node(j).id;
+                    self.motion.loop_track(id).is_some_and(|tr| tr.has_ended(self.scene.store().node_time(id)))
+                };
+                if !ended(i) && !crate::runtime::paint::helpers::tree_sole_child(&self.tree, i).is_some_and(ended) {
+                    let root_inh = self.root_inh();
+                    self.paint.note_slide(
+                        &self.tree,
+                        self.tree.geom(&self.commit.layout),
+                        &self.motion,
+                        &self.scene,
+                        self.instances.len(),
+                        s,
+                        self.viewport,
+                        self.reduced_motion,
+                        root_inh,
+                        i,
+                        outer,
+                        rect_pt,
+                        rs,
+                        (if unscaled { 1.0 } else { sc }, sc),
+                    );
+                }
             }
         } else if n.collapsing() {
             *clip = intersect(r, *clip);
@@ -650,6 +659,7 @@ impl PaintBuildFinishColdCoreExt for RuntimeCore {
         next_cold.press_to = a.press_to;
         next_cold.group_rect = a.group_rect;
         next_cold.group_hidden = a.group_hidden;
+        next_cold.target_opacity_hidden = a.target_opacity_hidden;
         if a.scale_motion == ScaleMotion::Still {
             next_cold.still = (a.scale, a.anchor, a.anchor_to);
         }
